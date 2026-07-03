@@ -1,0 +1,19 @@
+{
+  "name": "vibe-workspace",
+  "version": "0.0.0",
+  "private": true,
+  "description": "SPEC과 품질 게이트를 갖춘, 눈으로 보는 멀티 에이전트 개발 워크스페이스 (개인용)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "type": "module",
+  "scripts": {
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
