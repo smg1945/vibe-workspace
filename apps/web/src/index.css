@@ -1,0 +1,70 @@
+@import 'tailwindcss';
+
+/* ── BridgeSpace 계열: 밀도 높은 터미널 그리드 IDE ────────────
+   near-black + 모노스페이스 전체 + 샤프한 엣지.
+   강조색은 활성 페인의 앰버 하나, 상태는 터미널 그린. */
+@theme {
+  --color-base: #0c0c0e;
+  --color-pane: #141417;
+  --color-head: #1a1a1e;
+  --color-edge: #26262b;
+  --color-edge2: #34343b;
+  --color-ink: #cfcfd4;
+  --color-muted: #6b6b73;
+  --color-faint: #45454c;
+  --color-amber: #e0863c;
+  --color-green: #5fb07a;
+  --color-red: #cf5f5f;
+  --color-blue: #708db0;
+
+  --font-mono: ui-monospace, 'Cascadia Code', 'JetBrains Mono', 'SFMono-Regular',
+    Consolas, 'D2Coding', monospace;
+  --font-sans: var(--font-mono);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-base);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  -webkit-font-smoothing: antialiased;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--color-edge2);
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-edge2) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+.blink {
+  animation: blink 1.1s steps(2, start) infinite;
+}

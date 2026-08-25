@@ -11,7 +11,13 @@
   "scripts": {
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dev": "concurrently -n server,web -c magenta,cyan \"npm:dev -w @vibe/server\" \"npm:dev -w @vibe/web\"",
+    "dev:server": "npm run dev -w @vibe/server",
+    "dev:web": "npm run dev -w @vibe/web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
   },
   "engines": {
     "node": ">=20"
