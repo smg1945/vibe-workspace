@@ -12,7 +12,7 @@
  * FakeAgentBackend로 흐름을 시연한다.
  */
 import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
-import { resolve, join, dirname } from 'node:path';
+import { resolve, relative, isAbsolute, join, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -48,6 +48,25 @@ function selectBackend(): { backend: AgentBackend; real: boolean } {
 }
 
 const app = new Hono();
+
+/**
+ * 로컬 전용 서버 보호(CSRF 차단): 브라우저에서 온 교차 출처 요청이 에이전트 실행이나
+ * 메모리 쓰기를 트리거하지 못하도록, Origin 헤더가 있는 요청은 로컬 웹 셸 출처만 허용한다.
+ * (curl 등 비브라우저 도구는 Origin이 없으므로 그대로 허용 — 로컬 개발 도구 전제)
+ */
+const ALLOWED_ORIGINS = new Set([
+  'http://localhost:5178',
+  'http://127.0.0.1:5178',
+  'http://localhost:5179',
+  'http://127.0.0.1:5179',
+]);
+app.use('*', async (c, next) => {
+  const origin = c.req.header('origin');
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    return c.json({ error: 'forbidden origin' }, 403);
+  }
+  await next();
+});
 
 app.get('/api/health', (c) => {
   const { real } = selectBackend();
@@ -92,7 +111,12 @@ app.post('/api/quality', async (c) => {
 /** 리포에서 실제 커버리지/린트/커밋 컨벤션을 읽어 TRUST 5를 산출한다. */
 app.post('/api/quality/scan', async (c) => {
   const { cwd } = (await c.req.json()) as { cwd: string };
-  const root = resolve(REPO_ROOT, cwd);
+  const root = resolve(REPO_ROOT, cwd ?? '.');
+  // 경로 순회 차단: 스캔 대상은 리포 루트 안으로 제한한다.
+  const rel = relative(REPO_ROOT, root);
+  if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+    return c.json({ error: 'cwd must stay inside the repo root' }, 400);
+  }
 
   let coverage: number | undefined;
   try {
@@ -162,7 +186,8 @@ app.post('/api/memory', async (c) => {
 
 const port = Number(process.env.PORT ?? 5178);
 const { real } = selectBackend();
-serve({ fetch: app.fetch, port }, (info) => {
+// 루프백에만 바인딩: LAN의 다른 기기에서 로컬 에이전트 서버에 접근할 수 없게 한다.
+serve({ fetch: app.fetch, port, hostname: '127.0.0.1' }, (info) => {
   console.log(`[server] listening on http://localhost:${info.port}`);
   console.log(`[server] agent backend: ${real ? 'claude-agent-sdk (real)' : 'fake (no credentials)'}`);
 });
